@@ -15,10 +15,10 @@ export class Surfer {
   }
 
   reset() {
-    this.z = this.wave.pocketZ - 10;   // drop in just ahead of the pocket
+    this.z = this.wave.pocketZ - 4;    // drop in right in the pocket
     this.faceParam = 0.55;             // mid face
     this.lineTarget = 0.55;            // player-commanded line height
-    this.vLine = 11.0;                 // m/s down the line
+    this.vLine = 9.5;                  // m/s down the line
     this.drive = 0.5;
     this.lean = 0;                     // visual bank
     this.crouch = 0;
@@ -96,14 +96,15 @@ export class Surfer {
     // ---- speed along the line --------------------------------------------
     const pump = (input.up ? 1 : 0);
     const stall = (input.down ? 1 : 0);
-    this.drive = THREE.MathUtils.lerp(this.drive, pump ? 1 : (stall ? 0.0 : 0.4), dt * 3);
+    this.drive = THREE.MathUtils.lerp(this.drive, pump ? 1 : (stall ? 0.0 : 0.25), dt * 3);
     const sample = w.sampleFace(this.z, this.faceParam, this._s || (this._s = {}));
-    // gravity drive: dropping down the steep face gives speed; sitting low and
-    // pumping generates it; stalling kills it so the pocket catches up.
-    const steepness = THREE.MathUtils.clamp(sample.b * 0.6 + (1 - this.faceParam) * 0.5, 0, 1.1);
-    const targetV = 7.5 + steepness * 6.5 + this.drive * 7.0 - stall * 6.0;
+    // Tuned so a relaxed line cruises with the peel (~celerity): pump to race
+    // ahead onto the open shoulder, stall to drop back and let the lip throw
+    // over you. Dropping down the steep face also adds drive.
+    const steepness = THREE.MathUtils.clamp(sample.b * 0.5 + (1 - this.faceParam) * 0.5, 0, 1.1);
+    const targetV = 5.5 + steepness * 3.5 + this.drive * 8.0 - stall * 7.0;
     this.vLine += (targetV - this.vLine) * Math.min(1, dt * 1.6);
-    this.vLine = THREE.MathUtils.clamp(this.vLine, 2.5, 28);
+    this.vLine = THREE.MathUtils.clamp(this.vLine, 2.0, 26);
     this.maxSpeed = Math.max(this.maxSpeed, this.vLine);
 
     // advance down the line (-Z)

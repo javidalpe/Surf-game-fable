@@ -71,10 +71,13 @@ function start() {
   audio.init();
   wave.pocketZ = 0;
   surfer.reset();
+  surfer.group.rotation.set(0, 0, 0);
   state = 'play';
+  endShown = false;
   hud.hideStart();
   hud.hideEnd();
   hud.show();
+  camInit = false;
   placeCamera(0, true);
 }
 
@@ -85,6 +88,7 @@ window.addEventListener('keydown', e => {
 });
 
 let endTimer = 0;
+let endShown = false;
 
 function loop() {
   requestAnimationFrame(loop);
@@ -99,6 +103,10 @@ function loop() {
     if (res && surfer.vLine > 8) {
       spray.wake(surfer.group.position, _fwd, surfer.vLine, 0.5 + surfer.tube);
     }
+    // the barrel spits when the rider gets deep
+    if (surfer.tube > 0.5 && Math.random() < surfer.tube * 0.4) {
+      spray.spit(surfer.group.position, surfer.tube);
+    }
 
     if (!surfer.alive) { state = 'end'; endTimer = 0; }
     hud.update(surfer);
@@ -107,10 +115,10 @@ function loop() {
     wave.update(dt);
     surfer.update(dt, { left: 0, right: 0, up: 0, down: 0, crouch: 0 }, null);
     endTimer += dt;
-    if (endTimer > 1.6 && !document.getElementById('end').classList.contains('shown')) {
+    if (endTimer > 1.6 && !endShown) {
       surfer.madeIt = false;
       hud.showEnd(surfer);
-      document.getElementById('end').classList.add('shown');
+      endShown = true;
     }
   } else {
     // idle: slowly let the wave run for the menu backdrop

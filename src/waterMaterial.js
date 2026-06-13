@@ -71,6 +71,15 @@ export function makeWaterMaterial(env) {
         if(dot(N,V)<0.0) N = -N;               // face the camera (double sided)
         vec3 L = normalize(uSun);
 
+        // ---- ripple/chop: perturb the normal with moving noise so the face
+        //      has texture, glitter and broken reflections instead of glass ----
+        vec2 q = vec2(vWorld.x*2.2 + vWorld.z*0.6, vWorld.z*2.4 + vHeight*0.9 - uTime*1.6);
+        float e = 0.2;
+        float n0 = fbm(q);
+        vec2 grad = vec2(n0 - fbm(q+vec2(e,0.0)), n0 - fbm(q+vec2(0.0,e)));
+        float chop = 0.10 + 0.16*smoothstep(0.2,0.9,vFaceT);   // a little more up the face
+        N = normalize(N + vec3(grad.x, 0.0, grad.y) * chop * 6.0);
+
         // ---- base body colour: deep cobalt trough -> turquoise up the face ----
         float depth = clamp(vHeight / uCrest, 0.0, 1.0);
         vec3 body = mix(uDeep, uShallow, smoothstep(0.0, 1.0, pow(depth,0.7)));
@@ -84,11 +93,11 @@ export function makeWaterMaterial(env) {
         // ---- backlit subsurface scattering: the sun is BEHIND the wave and
         //      fires through the thin upper face & lip, making them glow ----
         float back = clamp(dot(N, -L), 0.0, 1.0);          // surface faces away from sun
-        float thin = smoothstep(0.25, 1.0, vFaceT) + vLip;  // thinner up high
-        float trans = pow(clamp(back + 0.25, 0.0, 1.0), 1.5) * thin;
-        // the whole upper wall lifts toward the glow colour, the lip blazes
-        body = mix(body, uGlow, clamp(trans * 0.9, 0.0, 0.9));
-        body += uGlow * vLip * back * 0.6;                  // hot rim on the throwing lip
+        // concentrate the glow up high where the wall is thin; keep the base blue
+        float thin = smoothstep(0.45, 1.0, vFaceT) + vLip * 0.6;
+        float trans = pow(back, 1.6) * thin;
+        body = mix(body, uGlow, clamp(trans * 0.8, 0.0, 0.85));
+        body += uGlow * vLip * back * 0.7;                  // hot rim on the throwing lip
 
         // ---- fresnel sky reflection (mostly on near-flat, up-facing water) ----
         float fres = pow(1.0 - max(dot(N,V),0.0), 5.0) * clamp(N.y*0.7+0.3,0.0,1.0);
@@ -111,8 +120,12 @@ export function makeWaterMaterial(env) {
         body = mix(body, foamCol, foam);
 
         // ---- tube interior shadow: under the curling lip it goes dark/teal ----
-        float tube = smoothstep(0.6,1.0,vFaceT) * (1.0-back) * vBreak;
-        body *= 1.0 - 0.5*tube;
+        float tube = smoothstep(0.55,1.0,vFaceT) * (1.0-back) * vBreak;
+        body = mix(body, body*vec3(0.35,0.55,0.62), tube*0.75);   // cool, deep shadow
+
+        // bright glowing edge right at the throwing lip line
+        float rim = smoothstep(0.86,1.0,vFaceT)*(1.0-vLip) + smoothstep(0.0,0.18,vLip);
+        body += uGlow * rim * (0.25 + 0.5*back) * 0.6;
 
         gl_FragColor = vec4(body, 1.0);
       }

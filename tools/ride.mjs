@@ -7,27 +7,27 @@ const errs=[]; p.on('pageerror',e=>errs.push('PE:'+e.message));
 await p.goto('http://localhost:5173/', {waitUntil:'load'});
 await p.waitForTimeout(800);
 await p.evaluate(()=>window.__game.start());
-async function setKeys(k){ await p.evaluate((k)=>{ const s=window.__game.surfer; window.__game.input.left=k.l; window.__game.input.right=k.r; window.__game.input.up=k.u; window.__game.input.down=k.d; window.__game.input.crouch=k.c; },k); }
+async function setKeys(k){ await p.evaluate((k)=>{const i=window.__game.input;i.left=!!k.l;i.right=!!k.r;i.up=!!k.u;i.down=!!k.d;i.crouch=!!k.c;},k); }
 const log=[];
-for(let i=0;i<70;i++){
-  const st = await p.evaluate(()=>{const s=window.__game.surfer,w=window.__game.wave;return {alive:s.alive,face:+s.faceParam.toFixed(2),v:+s.vLine.toFixed(1),tube:+s.tube.toFixed(2),bal:+s.balance.toFixed(2),dz:+(s.z-w.pocketZ).toFixed(1),barrel:+s.barrelTime.toFixed(1)};});
+for(let i=0;i<90;i++){
+  const st = await p.evaluate(()=>{const s=window.__game.surfer,w=window.__game.wave;return {alive:s.alive,face:+s.faceParam.toFixed(2),v:+s.vLine.toFixed(1),tube:+s.tube.toFixed(2),inB:s.inBarrel,bal:+s.balance.toFixed(2),dz:+(s.z-w.pocketZ).toFixed(1),barrel:+s.barrelTime.toFixed(1),score:Math.round(s.score)};});
   log.push(st);
-  if(!st.alive){ console.log('DIED at step',i, JSON.stringify(st)); break; }
-  // bot: keep dz in [-5,-1], face ~0.72
-  const k={l:false,r:false,u:false,d:false,c:false};
-  if(st.dz < -6) k.d=true;        // outrunning -> stall
-  else if(st.dz > -1) k.u=true;   // falling behind -> pump
-  if(st.face < 0.70) k.l=true;
-  else if(st.face > 0.80) k.r=true;
-  if(st.face>0.65 && st.dz>-6 && st.dz<0) k.c=true; // crouch in pocket
+  if(!st.alive){ console.log('DIED step',i,JSON.stringify(st)); break; }
+  const k={};
+  // keep a high line for the barrel
+  if(st.face<0.76) k.l=true; else if(st.face>0.84) k.r=true;
+  // manage pocket: want dz in [-3,0]; stall if too far ahead, pump if behind
+  if(st.dz < -3.5) k.d=true;
+  else if(st.dz > 5) k.u=true;
+  // crouch & tuck when positioned to barrel
+  if(st.face>0.7 && st.dz>-7 && st.dz<3) k.c=true;
   await setKeys(k);
   await p.waitForTimeout(100);
-  if(i===45){ await p.screenshot({path:out+'_ride.png'}); }
+  if(i===55) await p.screenshot({path:out+'_ride.png'});
 }
-const last=log[log.length-1];
-console.log('FINAL',JSON.stringify(last));
-console.log('maxTube', Math.max(...log.map(x=>x.tube)).toFixed(2), 'maxBarrel', Math.max(...log.map(x=>x.barrel)).toFixed(1));
-console.log('dz range', Math.min(...log.map(x=>x.dz)), Math.max(...log.map(x=>x.dz)));
+console.log('maxTube',Math.max(...log.map(x=>x.tube)).toFixed(2),'maxBarrel',Math.max(...log.map(x=>x.barrel)).toFixed(1),'maxScore',Math.max(...log.map(x=>x.score)));
+console.log('dz range',Math.min(...log.map(x=>x.dz)),Math.max(...log.map(x=>x.dz)));
+console.log('inBarrel frames',log.filter(x=>x.inB).length,'/',log.length);
 await p.screenshot({path:out+'_final.png'});
 console.log(errs.length?errs.join('\n'):'NO_ERR');
 await b.close();

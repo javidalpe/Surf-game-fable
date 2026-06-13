@@ -79,6 +79,20 @@ export class Spray {
     }
   }
 
+  // the barrel "spits" — compressed air blasts a plume of mist out the exit,
+  // down the line (-Z), when the rider is deep inside
+  spit(pos, power) {
+    const n = Math.floor(4 + power * 10);
+    for (let k = 0; k < n; k++) {
+      _v.copy(pos);
+      _v.x += (Math.random() - 0.5) * 2.5;
+      _v.y += 0.5 + Math.random() * 2.5;
+      _v.z += (Math.random() - 0.5) * 2.5;
+      _vv.set((Math.random() - 0.5) * 3, 0.5 + Math.random() * 2, -12 - Math.random() * 10 * power); // blast down the line
+      this.emit(_v, _vv, 1.2 + Math.random() * 3.0, 0.8 + Math.random() * 1.0);
+    }
+  }
+
   // spray off the board rail
   wake(pos, dir, speed, intensity = 1) {
     const n = Math.min(6, 1 + Math.floor(speed * 0.3 * intensity));

@@ -29,7 +29,7 @@ export const WAVE = {
   profileSamples: FACE_SEGS + 1 + LIP_SEGS,
   lineSamples: 150,
   lineSpan: 220,                       // metres of wave modelled along Z
-  celerity: 11.0,                      // m/s the break peels down the line (-Z)
+  celerity: 9.5,                       // m/s the break peels down the line (-Z)
 };
 
 // Build one breaking cross-section for break amount b (0 = open rolling swell,
