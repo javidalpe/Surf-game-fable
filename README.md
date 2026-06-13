@@ -4,7 +4,9 @@ A physically-modelled, real-time surf game built on the legendary Teahupo'o
 slab in Tahiti. Drop in, race the pitching lip, set your line and disappear
 inside the barrel before it detonates on the reef.
 
-![Teahupo'o](docs/hero.png)
+![Inside the barrel](docs/hero.png)
+
+![Peeling down the reef](docs/peel.png)
 
 ## Play
 
