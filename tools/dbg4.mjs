@@ -1,0 +1,22 @@
+import { chromium } from '/home/user/Surf-game-fable/node_modules/playwright/index.mjs';
+const b = await chromium.launch({ executablePath:'/tmp/chrome-linux64/chrome', args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport:{width:1280,height:720} });
+p.on('pageerror',e=>console.log('PE',e.message));
+await p.goto('http://localhost:5173/', {waitUntil:'load'});
+await p.waitForTimeout(700);
+await p.evaluate(()=>{ window.__game.start();
+  const s=window.__game.surfer; s.score=2480; s.barrelTime=4.2; s.maxSpeed=15.5; s.alive=false; s.wipeReason='caught by the foamball';
+});
+// directly fire the end overlay (bypassing the slow headless game-time wait)
+await p.waitForTimeout(300);
+await p.evaluate(()=>{ window.__game.surfer.madeIt=false; });
+await p.evaluate(()=>{ const hud=document.getElementById('hud'); hud.classList.add('hidden');
+  document.getElementById('endTitle').textContent='WIPEOUT';
+  document.getElementById('endSub').textContent='caught by the foamball';
+  document.getElementById('endStats').innerHTML='<div>Score <b>2480</b></div><div>Longest barrel <b>4.2s</b></div><div>Top speed <b>56 km/h</b></div>';
+  document.getElementById('end').classList.remove('hidden');
+});
+await p.waitForTimeout(400);
+await p.screenshot({path:'/tmp/ENDSCREEN.png'});
+console.log('ok');
+await b.close();

@@ -28,18 +28,31 @@ export class Environment {
         uMid: { value: new THREE.Color(0x7fc1e6) },
         uHaze:{ value: new THREE.Color(0xe9f3ec) },
         uSunCol: { value: new THREE.Color(0xfff4dc) },
+        uTime: { value: 0 },
       },
       vertexShader: `
         varying vec3 vDir;
         void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }
       `,
       fragmentShader: `
-        varying vec3 vDir; uniform vec3 uSun,uTop,uMid,uHaze,uSunCol;
+        varying vec3 vDir; uniform vec3 uSun,uTop,uMid,uHaze,uSunCol; uniform float uTime;
+        float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+        float noise(vec2 p){ vec2 i=floor(p),f=fract(p); vec2 u=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y); }
+        float fbm(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.02; a*=0.5; } return v; }
         void main(){
           vec3 d = normalize(vDir);
           float h = clamp(d.y*0.5+0.5,0.0,1.0);
           vec3 col = mix(uHaze, uMid, smoothstep(0.0,0.45,h));
           col = mix(col, uTop, smoothstep(0.45,1.0,h));
+          // drifting trade-wind clouds, projected onto the sky dome
+          if(d.y > 0.02){
+            vec2 uv = d.xz / (d.y + 0.18);
+            float c = fbm(uv*1.6 + vec2(uTime*0.006, uTime*0.003));
+            c = smoothstep(0.55, 0.95, c) * smoothstep(0.0,0.25,d.y);
+            vec3 cloudCol = mix(vec3(0.95,0.97,1.0), uSunCol, 0.3);
+            col = mix(col, cloudCol, c*0.8);
+          }
           float sd = max(dot(d, normalize(uSun)),0.0);
           col += uSunCol * pow(sd, 8.0) * 0.5;            // glare
           col += uSunCol * pow(sd, 1800.0) * 6.0;         // disc
@@ -48,8 +61,9 @@ export class Environment {
         }
       `,
     });
+    this.skyMat = mat;
     scene.add(new THREE.Mesh(geo, mat));
-    scene.fog = new THREE.FogExp2(0xbfe0 ? 0xbcdcea : 0xbcdcea, 0.0011);
+    scene.fog = new THREE.FogExp2(0xbcdcea, 0.0011);
   }
 
   _lights(scene) {
@@ -131,6 +145,7 @@ export class Environment {
     this.oceanGeo.computeVertexNormals();
     this.oceanMat.uniforms.uTime.value = t;
     this.oceanMat.uniforms.uCamPos.value.copy(camPos);
+    if (this.skyMat) this.skyMat.uniforms.uTime.value = t;
     // keep ocean & mountains centred on the camera so they always surround us
     this.oceanMesh.position.x = camPos.x;
     this.oceanMesh.position.z = camPos.z;

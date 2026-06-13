@@ -149,6 +149,8 @@ window.__game = {
   start, surfer, wave, input, camera,
   get state() { return state; },
   setDebugCam(pos, look) { debugCam = pos ? { pos, look } : null; },
+  get endTimer() { return endTimer; },
+  get endShown() { return endShown; },
 };
 // apply debug camera override after placement each frame
 const _origRender = renderer.render.bind(renderer);
