@@ -69,12 +69,14 @@ export class WaveMesh {
         this.faceT[vi] = sp.faceT;
         this.lip[vi] = sp.lip;
         this.brk[vi] = baseB;
-        // foam: only the thrown lip TIP froths; the curtain itself stays glassy
-        // translucent water so the barrel reads. Detonating whitewater builds
-        // behind the pocket where the lip has already landed on the reef.
-        let fm = smoothstep(0.80, 1.0, sp.lip) * smoothstep(0.45, 0.9, baseB);
-        fm += smoothstep(12, 40, dz);                         // whitewater wall behind
-        fm += smoothstep(0.90, 1.0, sp.faceT) * (1 - sp.lip) * baseB * 0.5; // feather at crest lip-line
+        // foam: the thrown lip TIP froths heavily, a thin crown runs along the
+        // throwing lip-line, and a churning whitewater wall builds behind the
+        // pocket where the lip has already detonated on the reef. The curtain
+        // face itself stays glassy/translucent so the barrel reads.
+        let fm = smoothstep(0.74, 1.0, sp.lip) * smoothstep(0.4, 0.9, baseB);   // frothing tip
+        fm += smoothstep(0.0, 0.14, sp.lip) * baseB * 0.7;                       // crown at the throw line
+        fm += smoothstep(0.90, 1.0, sp.faceT) * (1 - sp.lip) * baseB * 0.5;      // crest feather
+        fm += smoothstep(4, 16, dz) * (0.7 + 0.3 * sp.faceT);                    // whitewater behind
         this.foam[vi] = THREE.MathUtils.clamp(fm, 0, 1);
       }
     }
