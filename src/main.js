@@ -146,7 +146,7 @@ window.addEventListener('resize', () => {
 // expose for headless debugging / auto-play harness
 let debugCam = null;
 window.__game = {
-  start, surfer, wave, input, camera,
+  start, surfer, wave, input, camera, spray,
   get state() { return state; },
   setDebugCam(pos, look) { debugCam = pos ? { pos, look } : null; },
   get endTimer() { return endTimer; },

@@ -67,15 +67,18 @@ export class Spray {
     this.size[i] = size; this.life[i] = life; this.seed[i] = Math.random();
   }
 
-  // emit a curtain of mist along the lip near the pocket, blown offshore (+X)
-  lipMist(wave, zCenter, count = 7) {
+  // The offshore wind tears a plume of mist up and back off the throwing lip —
+  // a constant feathering haze that hangs over the wave. Emitted along the lip
+  // line near the pocket so it frames the barrel.
+  lipMist(wave, zCenter, count = 10) {
     for (let k = 0; k < count; k++) {
-      const z = zCenter - Math.random() * 40 - 2;
+      const z = zCenter - Math.random() * 46 - 1;
       const lp = wave.lipPoint(z, _v.clone());
-      lp.x += (Math.random() - 0.5) * 1.2;
-      lp.y += Math.random() * 1.0;
-      _vv.set(2.5 + Math.random() * 3.0, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 2.0); // offshore + up
-      this.emit(lp, _vv, 1.5 + Math.random() * 2.5, 1.0 + Math.random() * 1.2);
+      lp.x += (Math.random() - 0.5) * 1.5;
+      lp.y += Math.random() * 1.4;
+      // mostly up + a little offshore, with spread — reads as feathering spray
+      _vv.set(1.0 + Math.random() * 2.5, 3.0 + Math.random() * 4.0, (Math.random() - 0.5) * 3.0);
+      this.emit(lp, _vv, 2.0 + Math.random() * 3.5, 1.2 + Math.random() * 1.4);
     }
   }
 
